@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Pish Dada — Video Editor &amp; Compressor</title>
+  <link rel="icon" type="image/png" href="/pishdada-avatar.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- Ambient warm luminous backdrop for genuine Liquid Glass refraction -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-orb orb-apricot"></div>
+    <div class="ambient-orb orb-pearl"></div>
+    <div class="ambient-orb orb-mist"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Frosted Studio Header -->
+    <header class="topbar glass-panel">
+      <div class="brand">
+        <div class="brand-wordmark-wrap">
+          <span class="brand-name">
+            Pish Da<span class="dada-ears">da<svg class="cat-ears-svg" viewBox="0 0 42 16" width="32" height="12" aria-hidden="true"><path d="M4 14 L8 3 L17 11" fill="rgba(255,253,249,0.85)" stroke="#B8ADA3" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 11.5 L9.5 6 L13.5 10.5" fill="#F5C4C4"/><path d="M24 11 L33 3 L37 14" fill="rgba(255,253,249,0.85)" stroke="#B8ADA3" stroke-width="1.6" stroke-linejoin="round"/><path d="M27.5 10.5 L31.5 6 L33.5 11.5" fill="#F5C4C4"/></svg></span>
+          </span>
+          <span class="brand-sub">Video Studio &amp; perceptually lossless batch compressor</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="segmented-glass mode-switcher" id="app-mode-switch" role="tablist" aria-label="Workspace Mode">
+          <button type="button" class="seg-pill active" id="mode-btn-editor" data-mode="editor" role="tab" aria-selected="true">Video Editor</button>
+          <button type="button" class="seg-pill" id="mode-btn-compressor" data-mode="compressor" role="tab" aria-selected="false">
+            Batch Compressor <span class="mode-count-pill" id="batch-nav-count" hidden>0</span>
+          </button>
+        </div>
+        <div class="topbar-editor-sub" id="topbar-editor-controls" hidden>
+          <div class="btn-group">
+            <button type="button" id="btn-undo" class="btn btn-glass btn-sm glass-sheen" title="Undo (Ctrl+Z)" disabled>Undo</button>
+            <button type="button" id="btn-redo" class="btn btn-glass btn-sm glass-sheen" title="Redo (Ctrl+Y)" disabled>Redo</button>
+          </div>
+          <div class="timeline-pill glass-pill" id="timeline-summary">00:00.00 · 0 clips</div>
+        </div>
+        <div class="timeline-pill glass-pill batch-summary-pill" id="topbar-batch-summary" hidden></div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" id="btn-import" class="btn btn-glass glass-sheen" title="Add video or audio files (Ctrl+I)">
+          <svg class="ui-icon" viewBox="0 0 18 18" width="15" height="15" aria-hidden="true"><path d="M4 2.5h6l4 4v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.5" cy="10.2" r="1.1" fill="currentColor" opacity="0.55"/><circle cx="10.5" cy="10.2" r="1.1" fill="currentColor" opacity="0.55"/><ellipse cx="9" cy="12.5" rx="2" ry="1.4" fill="currentColor" opacity="0.55"/></svg>
+          Add Files
+        </button>
+        <button type="button" id="btn-add-folder" class="btn btn-glass glass-sheen" title="Import all media from a folder">
+          <svg class="ui-icon" viewBox="0 0 18 18" width="15" height="15" aria-hidden="true"><path d="M2.5 4.5a1 1 0 0 1 1-1h3.6l1.4 1.5h6a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.6" cy="9.4" r="1" fill="currentColor" opacity="0.55"/><circle cx="10.4" cy="9.4" r="1" fill="currentColor" opacity="0.55"/><ellipse cx="9" cy="11.4" rx="1.8" ry="1.2" fill="currentColor" opacity="0.55"/></svg>
+          Add Folder
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" popovertarget="shortcuts-popover" title="Keyboard Shortcuts">Shortcuts</button>
+        <button type="button" id="btn-open-export" class="btn btn-primary glass-sheen" title="Smart High-Efficiency Export (Ctrl+E)" hidden>
+          Export Video
+        </button>
+
+        <input type="file" id="file-input-fallback" multiple accept="video/*,audio/*,image/*,.mkv,.mov,.avi,.webm,.mp4,.png,.jpg,.jpeg,.webp,.bmp,.gif" hidden>
+        <input type="file" id="folder-input-fallback" webkitdirectory multiple hidden>
+      </div>
+    </header>
+
+    <!-- STATE A: Cat-Eared Frosted Welcome & Quick-Export View (when timeline is empty) -->
+    <section class="welcome-view" id="welcome-view">
+      <div class="cat-drop-stage glass-panel glass-sheen" id="welcome-drop-zone">
+        <!-- Decorative Cat Ears on Top Corners of Drop Stage -->
+        <svg class="stage-ear left" viewBox="0 0 96 68" width="96" height="68" aria-hidden="true">
+          <path d="M6 66 C12 22, 20 8, 28 8 C42 8, 66 36, 90 62" fill="rgba(255,253,249,0.82)" stroke="rgba(218,208,196,0.9)" stroke-width="2"/>
+          <path d="M18 54 C22 26, 26 20, 32 20 C42 20, 56 38, 70 54" fill="rgba(248,205,205,0.42)"/>
+        </svg>
+        <svg class="stage-ear right" viewBox="0 0 96 68" width="96" height="68" aria-hidden="true">
+          <path d="M90 66 C84 22, 76 8, 68 8 C54 8, 30 36, 6 62" fill="rgba(255,253,249,0.82)" stroke="rgba(218,208,196,0.9)" stroke-width="2"/>
+          <path d="M78 54 C74 26, 70 20, 64 20 C54 20, 40 38, 26 54" fill="rgba(248,205,205,0.42)"/>
+        </svg>
+
+        <div class="cat-drop-inner">
+          <img src="/pishdada-cat-mascot.png" alt="Pish Dada Kitten Mascot" class="welcome-cat-img" width="164" height="164">
+          <h1 class="welcome-title">Drop video, image, or audio files here</h1>
+          <p class="welcome-formats">
+            Supports MP4, MOV, MKV, AVI, WebM · PNG, JPG, WebP · WAV, MP3, FLAC, AAC, OGG, Opus
+          </p>
+          <button type="button" id="btn-welcome-browse" class="btn btn-glass btn-browse glass-sheen">
+            Browse Files...
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Quick-Preset Frosted Dock -->
+      <footer class="welcome-dock glass-panel">
+        <div class="dock-row-top">
+          <span class="dock-label">QUALITY PRESET</span>
+          <div class="segmented-glass" id="welcome-preset-pills">
+            <button type="button" class="seg-pill active" data-preset="max_quality">Maximum Quality</button>
+            <button type="button" class="seg-pill" data-preset="balanced">Balanced</button>
+            <button type="button" class="seg-pill" data-preset="ultra_compact">Smallest Size</button>
+          </div>
+          <span class="dock-preset-hint" id="welcome-preset-hint">Visually lossless · HEVC CRF 23 / AV1 26</span>
+        </div>
+
+        <div class="dock-row-mid">
+          <label class="dock-field">
+            <span>Codec:</span>
+            <select id="welcome-codec" class="glass-select">
+              <option value="hevc">H.265 / HEVC (Best Balance)</option>
+              <option value="av1">AV1 (Smallest Size)</option>
+              <option value="h264">MP4 (H.264 — Universal)</option>
+              <option value="copy">Lossless Stream Copy</option>
+            </select>
+          </label>
+
+          <label class="dock-field">
+            <span>Resolution:</span>
+            <select id="welcome-res" class="glass-select">
+              <option value="source">Match Source (up to 4K)</option>
+              <option value="2160p">4K UHD (2160p)</option>
+              <option value="1440p">QHD (1440p)</option>
+              <option value="1080p">Full HD (1080p)</option>
+              <option value="720p">HD (720p)</option>
+            </select>
+          </label>
+
+          <div class="dock-field dock-save-wrap">
+            <span>Save to:</span>
+            <input type="text" id="welcome-save-dir" class="glass-input" readonly value="Videos folder (default)">
+            <button type="button" id="btn-welcome-folder" class="btn btn-glass btn-sm glass-sheen">Folder...</button>
+          </div>
+        </div>
+
+        <div class="dock-row-bottom">
+          <div class="status-chip">
+            <img src="/pishdada-avatar.png" alt="" width="20" height="20" class="mini-cat-avatar">
+            <span id="welcome-status-text">Ready</span>
+          </div>
+          <div class="dock-actions">
+            <button type="button" id="btn-welcome-clear" class="btn btn-glass btn-sm" disabled>Clear All</button>
+            <button type="button" id="btn-welcome-export" class="btn btn-primary glass-sheen" disabled>
+              Export Video
+            </button>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- STATE C: Batch Media Compressor & Converter (Merged SlimMedia Feature) -->
+    <section class="compressor-view" id="compressor-view" hidden>
+      <!-- Empty Drop Stage (shown when batch queue is empty) -->
+      <div class="cat-drop-stage glass-panel glass-sheen" id="batch-drop-zone">
+        <svg class="stage-ear left" viewBox="0 0 96 68" width="96" height="68" aria-hidden="true">
+          <path d="M6 66 C12 22, 20 8, 28 8 C42 8, 66 36, 90 62" fill="rgba(255,253,249,0.82)" stroke="rgba(218,208,196,0.9)" stroke-width="2"/>
+          <path d="M18 54 C22 26, 26 20, 32 20 C42 20, 56 38, 70 54" fill="rgba(248,205,205,0.42)"/>
+        </svg>
+        <svg class="stage-ear right" viewBox="0 0 96 68" width="96" height="68" aria-hidden="true">
+          <path d="M90 66 C84 22, 76 8, 68 8 C54 8, 30 36, 6 62" fill="rgba(255,253,249,0.82)" stroke="rgba(218,208,196,0.9)" stroke-width="2"/>
+          <path d="M78 54 C74 26, 70 20, 64 20 C54 20, 40 38, 26 54" fill="rgba(248,205,205,0.42)"/>
+        </svg>
+
+        <div class="cat-drop-inner">
+          <img src="/pishdada-cat-mascot.png" alt="Pish Dada Kitten Mascot" class="welcome-cat-img" width="152" height="152">
+          <h1 class="welcome-title">Drop audio or video files to batch compress</h1>
+          <p class="welcome-formats">
+            WAV → MP3/M4A/Opus/FLAC · Smart bitrate cap · MP4, MOV, MKV, AVI, WebM (H.264 / H.265)
+          </p>
+          <button type="button" id="btn-batch-browse" class="btn btn-glass btn-browse glass-sheen">
+            Browse Files...
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Queue View (shown when files are queued) -->
+      <div class="batch-queue-stage" id="batch-queue-stage" hidden>
+        <div class="batch-compact-drop glass-panel glass-sheen" id="batch-compact-drop">
+          <span>Drag &amp; drop more audio/video files or folders anywhere to add to queue</span>
+          <button type="button" id="btn-batch-add-more" class="btn btn-glass btn-xs">+ Add More</button>
+        </div>
+        <div class="batch-job-list" id="batch-job-list"></div>
+      </div>
+
+      <!-- Bottom Batch Compressor Frosted Control Dock -->
+      <footer class="welcome-dock glass-panel batch-dock">
+        <div class="dock-row-top">
+          <span class="dock-label">QUALITY PRESET</span>
+          <div class="segmented-glass" id="batch-preset-pills">
+            <button type="button" class="seg-pill" data-batch-preset="maximum">Maximum Quality</button>
+            <button type="button" class="seg-pill active" data-batch-preset="balanced">Balanced</button>
+            <button type="button" class="seg-pill" data-batch-preset="smallest">Smallest Size</button>
+          </div>
+          <span class="dock-preset-hint" id="batch-preset-hint">Great quality &amp; big savings (MP3 V2 ~190k · Video CRF 23/26)</span>
+        </div>
+
+        <div class="dock-row-mid">
+          <label class="dock-field">
+            <span>Audio:</span>
+            <select id="batch-audio-fmt" class="glass-select">
+              <option value="auto">Auto (Smart MP3)</option>
+              <option value="mp3">MP3 (Universal)</option>
+              <option value="m4a">M4A / AAC</option>
+              <option value="opus">Opus (Ultra-Efficient)</option>
+              <option value="flac">FLAC (Lossless)</option>
+            </select>
+          </label>
+
+          <label class="dock-field">
+            <span>Video:</span>
+            <select id="batch-video-fmt" class="glass-select">
+              <option value="mp4_h264">MP4 (H.264 — Universal)</option>
+              <option value="mp4_h265">MP4 (H.265 / HEVC — Smaller)</option>
+              <option value="mkv_h264">MKV (H.264)</option>
+              <option value="mkv_h265">MKV (H.265 / HEVC)</option>
+            </select>
+          </label>
+
+          <div class="dock-field dock-save-wrap">
+            <span>Save to:</span>
+            <input type="text" id="batch-save-dir" class="glass-input" readonly value="Same as source">
+            <button type="button" id="btn-batch-folder" class="btn btn-glass btn-sm glass-sheen">Folder...</button>
+            <button type="button" id="btn-batch-folder-reset" class="btn btn-ghost btn-sm" hidden>Reset</button>
+          </div>
+        </div>
+
+        <div class="dock-row-bottom">
+          <div class="batch-status-col">
+            <div class="status-chip">
+              <img src="/pishdada-avatar.png" alt="" width="20" height="20" class="mini-cat-avatar">
+              <span id="batch-status-text">Ready — Drop files to compress</span>
+            </div>
+            <progress id="batch-overall-progress" class="batch-overall-progress" max="100" value="0" hidden></progress>
+          </div>
+          <div class="dock-actions">
+            <button type="button" id="btn-batch-clear-done" class="btn btn-glass btn-sm" disabled>Clear Done</button>
+            <button type="button" id="btn-batch-clear-all" class="btn btn-glass btn-sm" disabled>Clear All</button>
+            <button type="button" id="btn-batch-compress" class="btn btn-primary glass-sheen" disabled>
+              Compress Files
+            </button>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- STATE B: Minimalist Frosted Liquid Glass Video Studio (active when media/clips exist) -->
+    <div class="editor-workspace" id="editor-workspace" hidden>
+      <main class="studio-upper">
+        <!-- Left: Frosted Media Bin -->
+        <aside class="panel glass-panel media-bin" id="media-bin">
+          <div class="panel-header">
+            <h2>Media Bin</h2>
+            <span class="badge-muted" id="media-count">0</span>
+          </div>
+          <div class="drop-hint glass-sheen" id="media-drop-zone">
+            <div class="drop-hint-text">Drop clips here or click <strong>Add Files</strong></div>
+          </div>
+          <div class="media-list" id="media-list"></div>
+        </aside>
+
+        <!-- Center: Preview Monitor -->
+        <section class="panel glass-panel preview-panel">
+          <div class="preview-stage" id="preview-stage">
+            <div class="preview-empty" id="preview-empty">
+              <img src="/pishdada-cat-mascot.png" alt="" class="empty-cat" width="84" height="84">
+              <p class="empty-title">Add a clip to the timeline</p>
+              <p class="empty-sub">Double-click any clip in Media Bin or click + Timeline</p>
+            </div>
+
+            <div class="preview-frame-wrap" id="preview-frame-wrap" hidden>
+              <div class="preview-layers" id="preview-layers" title="Drag to reposition selected clip"></div>
+              <div class="preview-motion-hud" id="preview-motion-hud" hidden>Pos: 0, 0</div>
+              <div class="crop-overlay" id="crop-overlay" hidden>
+                <div class="crop-box" id="crop-box">
+                  <span class="crop-handle nw" data-handle="nw"></span>
+                  <span class="crop-handle ne" data-handle="ne"></span>
+                  <span class="crop-handle sw" data-handle="sw"></span>
+                  <span class="crop-handle se" data-handle="se"></span>
+                  <span class="crop-dim-label" id="crop-dim-label">100%</span>
+                </div>
+              </div>
+            </div>
+            <div id="preview-audio-pool" hidden></div>
+          </div>
+
+          <!-- Floating Frosted Transport Bar with Audio Sample (20.8µs) & 1ms Precision Stepping -->
+          <div class="transport-bar">
+            <div class="transport-left">
+              <span class="timecode" id="timecode-display">00:00:00.000 / 00:00:00.000</span>
+            </div>
+            <div class="transport-center">
+              <button type="button" id="btn-step-back-10" class="btn btn-glass btn-xs" title="Step back 10 units (Shift+Left)">-10ms</button>
+              <button type="button" id="btn-step-back-1" class="btn btn-glass btn-xs" title="Step back 1 unit (Left Arrow)">-1ms</button>
+              <button type="button" id="btn-jump-start" class="btn btn-glass btn-xs" title="Jump to Start (Home)">|&lt;</button>
+              <button type="button" id="btn-play-pause" class="btn btn-primary btn-play glass-sheen" title="Play / Pause (Space)">Play</button>
+              <button type="button" id="btn-jump-end" class="btn btn-glass btn-xs" title="Jump to End (End)">&gt;|</button>
+              <button type="button" id="btn-step-fwd-1" class="btn btn-glass btn-xs" title="Step forward 1 unit (Right Arrow)">+1ms</button>
+              <button type="button" id="btn-step-fwd-10" class="btn btn-glass btn-xs" title="Step forward 10 units (Shift+Right)">+10ms</button>
+            </div>
+            <div class="transport-right">
+              <select id="step-unit-select" class="glass-select step-select" title="Premiere minimum time unit (Audio Samples / ms / Frames)">
+                <option value="0.000020833333">1 smp (20.8µs)</option>
+                <option value="0.001" selected>1ms</option>
+                <option value="0.010">10ms</option>
+                <option value="0.0333333333">1f</option>
+              </select>
+              <button type="button" id="btn-toggle-crop-overlay" class="btn btn-glass btn-xs" title="Toggle interactive crop frame on preview (K)">
+                Crop
+              </button>
+              <span class="badge-res" id="preview-res-badge">—</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Frosted Clip Inspector -->
+        <aside class="panel glass-panel inspector-panel">
+          <div class="panel-header">
+            <h2>Clip Inspector</h2>
+            <span class="badge-track" id="inspector-track-badge" hidden>V1</span>
+          </div>
+
+          <div class="inspector-empty" id="inspector-empty">
+            <p>Select any clip on the timeline to trim, adjust volume, detach audio, add fades, or crop.</p>
+          </div>
+
+          <div class="inspector-body" id="inspector-body" hidden>
+            <div class="inspector-clip-meta">
+              <div class="inspector-clip-name" id="insp-name">—</div>
+              <div class="inspector-clip-sub" id="insp-meta">—</div>
+            </div>
+
+            <div class="insp-section">
+              <h3>Trim &amp; Timing (ms)</h3>
+              <div class="grid-3">
+                <label class="field">
+                  <span>In (s)</span>
+                  <input type="number" id="insp-in" step="0.001" min="0">
+                </label>
+                <label class="field">
+                  <span>Out (s)</span>
+                  <input type="number" id="insp-out" step="0.001" min="0.01">
+                </label>
+                <label class="field">
+                  <span>Dur (s)</span>
+                  <input type="number" id="insp-dur" step="0.001" min="0.01">
+                </label>
+              </div>
+              <div class="insp-row-head speed-row-head">
+                <span class="speed-lbl">Speed (Rate Stretch)</span>
+                <button type="button" id="btn-speed-reset" class="btn btn-ghost btn-xs">1.00x</button>
+              </div>
+              <label class="slider-field">
+                <div class="slider-label-row">
+                  <span>Playback Rate</span>
+                  <span class="mono-val" id="insp-speed-val">1.00x</span>
+                </div>
+                <input type="range" id="insp-speed" min="25" max="400" step="5" value="100">
+              </label>
+            </div>
+
+            <!-- Motion / Transform Effect + Keyframe Animation (Premiere Effect Controls) -->
+            <div class="insp-section" id="insp-motion-section">
+              <div class="insp-row-head">
+                <h3>Motion &amp; Transform</h3>
+                <button type="button" id="btn-motion-reset" class="btn btn-ghost btn-xs">Reset</button>
+              </div>
+              <div class="kf-toolbar">
+                <button type="button" id="btn-kf-toggle" class="btn btn-glass btn-xs" title="Add or update Transform Keyframe at playhead">◆ + Keyframe</button>
+                <button type="button" id="btn-kf-prev" class="btn btn-glass btn-xs" title="Jump to previous keyframe">◀</button>
+                <button type="button" id="btn-kf-next" class="btn btn-glass btn-xs" title="Jump to next keyframe">▶</button>
+                <button type="button" id="btn-kf-del" class="btn btn-ghost btn-xs" title="Delete keyframe at playhead">✕</button>
+                <button type="button" id="btn-kf-ease" class="btn btn-glass btn-xs" title="Toggle Linear vs Ease interpolation">Ease</button>
+                <span class="kf-count-badge" id="insp-kf-count">0 KFs</span>
+              </div>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Position X (px)</span>
+                  <input type="number" id="insp-pos-x" step="10" value="0">
+                </label>
+                <label class="field">
+                  <span>Position Y (px)</span>
+                  <input type="number" id="insp-pos-y" step="10" value="0">
+                </label>
+              </div>
+              <label class="slider-field" style="margin-top:6px;">
+                <div class="slider-label-row">
+                  <span>Scale</span>
+                  <span class="mono-val" id="insp-scale-val">100%</span>
+                </div>
+                <input type="range" id="insp-scale" min="10" max="300" step="1" value="100">
+              </label>
+              <label class="slider-field">
+                <div class="slider-label-row">
+                  <span>Rotation</span>
+                  <span class="mono-val" id="insp-rot-val">0°</span>
+                </div>
+                <input type="range" id="insp-rot" min="-180" max="180" step="1" value="0">
+              </label>
+              <label class="slider-field">
+                <div class="slider-label-row">
+                  <span>Opacity</span>
+                  <span class="mono-val" id="insp-opacity-val">100%</span>
+                </div>
+                <input type="range" id="insp-opacity" min="0" max="100" step="1" value="100">
+              </label>
+            </div>
+
+            <div class="insp-section">
+              <div class="insp-row-head">
+                <h3>Audio Volume (dB)</h3>
+                <div class="btn-group">
+                  <button type="button" id="btn-vol-reset" class="btn btn-ghost btn-xs" title="Reset to 0.0 dB unity gain">0 dB</button>
+                  <button type="button" id="btn-insp-mute" class="btn btn-glass btn-xs">Mute</button>
+                </div>
+              </div>
+              <label class="slider-field">
+                <div class="slider-label-row">
+                  <span>Level</span>
+                  <span class="mono-val" id="insp-vol-val">0.0 dB</span>
+                </div>
+                <input type="range" id="insp-vol-db" min="-48" max="12" step="0.5" value="0">
+              </label>
+              <button type="button" id="btn-detach-audio" class="btn btn-rose-glass btn-full">
+                Detach Audio to Track A1
+              </button>
+            </div>
+
+            <div class="insp-section">
+              <h3>Transitions &amp; Fades</h3>
+              <div class="grid-2" id="insp-trans-row" style="margin-bottom:6px;">
+                <label class="field">
+                  <span>Transition In</span>
+                  <select id="insp-trans-type">
+                    <option value="none">None</option>
+                    <option value="cross_dissolve">Cross Dissolve</option>
+                    <option value="dip_black">Dip to Black</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Trans Dur (s)</span>
+                  <input type="number" id="insp-trans-dur" min="0.1" max="3.0" step="0.1" value="0.5">
+                </label>
+              </div>
+              <label class="slider-field">
+                <div class="slider-label-row">
+                  <span>Fade In</span>
+                  <span class="mono-val" id="insp-fadein-val">0.0s</span>
+                </div>
+                <input type="range" id="insp-fadein" min="0" max="5" step="0.1" value="0">
+              </label>
+              <label class="slider-field">
+                <div class="slider-label-row">
+                  <span>Fade Out</span>
+                  <span class="mono-val" id="insp-fadeout-val">0.0s</span>
+                </div>
+                <input type="range" id="insp-fadeout" min="0" max="5" step="0.1" value="0">
+              </label>
+            </div>
+
+            <div class="insp-section" id="insp-crop-section">
+              <div class="insp-row-head">
+                <h3>Crop &amp; Aspect</h3>
+                <button type="button" id="btn-crop-reset" class="btn btn-ghost btn-xs">Reset</button>
+              </div>
+              <div class="preset-pills" id="crop-aspect-pills">
+                <button type="button" class="pill active" data-aspect="original">Source</button>
+                <button type="button" class="pill" data-aspect="16:9">16:9</button>
+                <button type="button" class="pill" data-aspect="9:16">9:16</button>
+                <button type="button" class="pill" data-aspect="1:1">1:1</button>
+                <button type="button" class="pill" data-aspect="4:5">4:5</button>
+              </div>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Left %</span>
+                  <input type="number" id="insp-crop-x" min="0" max="90" step="1" value="0">
+                </label>
+                <label class="field">
+                  <span>Top %</span>
+                  <input type="number" id="insp-crop-y" min="0" max="90" step="1" value="0">
+                </label>
+                <label class="field">
+                  <span>Width %</span>
+                  <input type="number" id="insp-crop-w" min="10" max="100" step="1" value="100">
+                </label>
+                <label class="field">
+                  <span>Height %</span>
+                  <input type="number" id="insp-crop-h" min="10" max="100" step="1" value="100">
+                </label>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- Bottom: Premiere-Style Timeline Shell (Left Tool Dock + Multi-Track Timeline) -->
+      <div class="timeline-workspace-row">
+        <!-- Premiere Pro 2020 Left-Side Vertical Tool Dock -->
+        <aside class="panel glass-panel premiere-tool-dock" id="premiere-tool-dock" aria-label="Timeline Tools">
+          <button type="button" id="tool-select" class="dock-tool-btn active" data-tool="select" title="Selection Tool (V) — Move, trim & extend">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 3l10 8-4.6.8 2.4 4.8-2 .9-2.4-4.8L5 15.5V3z" fill="currentColor"/></svg>
+            <span class="dock-key">V</span>
+          </button>
+          <button type="button" id="tool-track-select" class="dock-tool-btn" data-tool="track-select" title="Track Select Forward (A) — Move clip & all clips after it">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 5v10m4-7l4 2-4 2V8zm5-2l4 4-4 4V6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="dock-key">A</span>
+          </button>
+          <button type="button" id="tool-ripple" class="dock-tool-btn" data-tool="ripple" title="Ripple Edit Tool (B) — Trim edge & ripple downstream clips">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v14M7 6l-3 4 3 4M13 6l3 4-3 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="dock-key">B</span>
+          </button>
+          <button type="button" id="tool-roll" class="dock-tool-btn" data-tool="roll" title="Rolling Edit Tool (N) — Adjust edit point between two clips">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 4h5v12H4zm7 0h5v12h-5z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2v16" stroke="currentColor" stroke-width="1.8"/></svg>
+            <span class="dock-key">N</span>
+          </button>
+          <button type="button" id="tool-rate-stretch" class="dock-tool-btn" data-tool="rate-stretch" title="Rate Stretch Tool (R) — Drag edge to change clip speed">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 10h14M13 6l4 4-4 4M7 6l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="dock-key">R</span>
+          </button>
+          <button type="button" id="tool-razor" class="dock-tool-btn" data-tool="razor" title="Razor Tool (C) — Click to cut (Shift+Click cuts all tracks)">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M6 3l8 14M14 3L6 17M4 10h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="dock-key">C</span>
+          </button>
+          <button type="button" id="tool-slip" class="dock-tool-btn" data-tool="slip" title="Slip Tool (Y) — Shift clip In/Out without moving timeline slot">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 10h3m10 0h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="dock-key">Y</span>
+          </button>
+          <button type="button" id="tool-crop" class="dock-tool-btn" data-tool="crop" title="Crop Frame Tool (K) — Interactive crop box on preview">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M6 3v11h11M3 6h11v11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="dock-key">K</span>
+          </button>
+          <button type="button" id="tool-hand" class="dock-tool-btn" data-tool="hand" title="Hand Tool (H) — Drag to pan zoomed timeline">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7 11V5.5a1 1 0 0 1 2 0V9m0-4.5a1 1 0 0 1 2 0V9m0-3.5a1 1 0 0 1 2 0V10m0-2.5a1 1 0 0 1 2 0V13a4 4 0 0 1-4 4H9a4 4 0 0 1-3.5-2.1L4 12a1 1 0 0 1 1.7-1L7 12.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="dock-key">H</span>
+          </button>
+          <button type="button" id="tool-zoom" class="dock-tool-btn" data-tool="zoom" title="Zoom Tool (Z) — Click to zoom in (Alt+Click zooms out)">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="9" cy="9" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 13l4 4M9 7v4M7 9h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="dock-key">Z</span>
+          </button>
+        </aside>
+
+        <section class="panel glass-panel timeline-panel">
+          <div class="timeline-toolbar">
+            <div class="tool-group">
+              <span class="active-tool-pill" id="active-tool-label">Selection (V)</span>
+              <button type="button" id="btn-split-playhead" class="btn btn-glass btn-xs" title="Split clip at playhead (S)">Split (S)</button>
+              <button type="button" id="btn-delete-clip" class="btn btn-glass btn-xs" title="Delete selected clip or gap (Del)">Delete</button>
+              <button type="button" id="btn-close-gap" class="btn btn-glass btn-xs" title="Ripple-close selected gap or all gaps on active track">Close Gap</button>
+              <button type="button" id="btn-apply-dissolve" class="btn btn-glass btn-xs" title="Apply Cross Dissolve transition to selected clip (Ctrl+D)">Dissolve</button>
+              <button type="button" id="btn-nudge-left" class="btn btn-glass btn-xs" title="Nudge selected clip -1 unit (Alt+Left)">-1u</button>
+              <button type="button" id="btn-nudge-right" class="btn btn-glass btn-xs" title="Nudge selected clip +1 unit (Alt+Right)">+1u</button>
+            </div>
+
+            <div class="tool-sep"></div>
+
+            <div class="tool-group">
+              <button type="button" id="btn-add-v-track" class="btn btn-glass btn-xs" title="Add video overlay layer above (V3, V4...)">+V Layer</button>
+              <button type="button" id="btn-add-a-track" class="btn btn-glass btn-xs" title="Add simultaneous audio layer below (A3, A4...)">+A Layer</button>
+              <button type="button" id="btn-snap-toggle" class="btn btn-toggle active btn-xs" title="Magnetic snapping to playhead and clip edges">Snap: ON</button>
+              <button type="button" id="btn-ripple-toggle" class="btn btn-glass btn-xs" title="Auto-close gaps when moving or deleting clips">Ripple: OFF</button>
+              <button type="button" id="btn-clear-project" class="btn btn-ghost btn-xs" title="Clear timeline and return to drop stage">Clear</button>
+            </div>
+
+            <div class="tool-group zoom-group">
+              <button type="button" id="btn-zoom-out" class="btn btn-glass btn-xs" title="Zoom Out (-)">-</button>
+              <span class="zoom-label" id="zoom-label">100%</span>
+              <button type="button" id="btn-zoom-in" class="btn btn-glass btn-xs" title="Zoom In (+)">+</button>
+              <button type="button" id="btn-zoom-ms" class="btn btn-glass btn-xs" title="Zoom straight to 1ms precision view">1ms</button>
+              <button type="button" id="btn-zoom-fit" class="btn btn-glass btn-xs" title="Fit entire timeline (\)">Fit</button>
+            </div>
+          </div>
+
+          <div class="timeline-body">
+            <div class="track-headers" id="track-headers">
+              <div class="ruler-corner" id="ruler-scale-badge">ms</div>
+              <div class="track-headers-scroll" id="track-headers-list"></div>
+            </div>
+
+            <div class="timeline-scroll" id="timeline-scroll">
+              <div class="timeline-canvas" id="timeline-canvas">
+                <div class="time-ruler" id="time-ruler">
+                  <canvas id="time-ruler-canvas"></canvas>
+                </div>
+                <div class="track-lanes-list" id="track-lanes-list"></div>
+                <div class="playhead" id="playhead">
+                  <div class="playhead-head"></div>
+                  <div class="playhead-line"></div>
+                </div>
+                <div class="snap-guide" id="snap-guide" hidden></div>
+                <div class="drag-tooltip" id="drag-tooltip" hidden></div>
+                <div class="razor-guide" id="razor-guide" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Premiere Pro Bottom Horizontal Move & Zoom Bar -->
+          <div class="timeline-move-bar-row" id="timeline-move-bar-row">
+            <div class="move-bar-left-meta" id="sequence-len-label">Seq 00:08</div>
+            <div class="move-bar-track" id="timeline-move-bar" title="Drag bar to pan timeline · Drag left/right circles to zoom smoothly">
+              <div class="zoom-bar-thumb" id="zoom-bar-thumb">
+                <span class="zoom-bar-handle left" id="zoom-handle-l" title="Drag left handle to zoom"></span>
+                <span class="zoom-bar-grip"></span>
+                <span class="zoom-bar-handle right" id="zoom-handle-r" title="Drag right handle to zoom"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-status-strip">
+            <div class="status-chip">
+              <img src="/pishdada-avatar.png" alt="" width="18" height="18" class="mini-cat-avatar">
+              <span id="editor-status-text">Ready · Drag clips up to V2 to overlay or down to A2 to mix audio</span>
+            </div>
+            <span class="status-hint" id="editor-hw-hint">Detecting hardware encoders...</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Popover -->
+  <div id="shortcuts-popover" popover class="shortcuts-popover glass-panel">
+    <h3>Keyboard Shortcuts</h3>
+    <dl class="shortcut-list">
+      <div><dt>Space</dt><dd>Play / Pause</dd></div>
+      <div><dt>Left / Right</dt><dd>Step Playhead 1 unit (20.8µs / 1ms)</dd></div>
+      <div><dt>Up / Down</dt><dd>Jump to Previous / Next Edit Point</dd></div>
+      <div><dt>Alt+Left / Right</dt><dd>Nudge Selected Clip ±1 unit</dd></div>
+      <div><dt>Mouse Wheel</dt><dd>Zoom to Cursor (down to samples)</dd></div>
+      <div><dt>Ctrl+D</dt><dd>Apply Cross Dissolve Transition</dd></div>
+      <div><dt>V / A / B / N / R</dt><dd>Select / Track / Ripple / Roll / Rate</dd></div>
+      <div><dt>C / Y / K / H / Z</dt><dd>Razor / Slip / Crop / Hand / Zoom</dd></div>
+      <div><dt>S / Del / M</dt><dd>Split / Delete Clip or Gap / Mute</dd></div>
+      <div><dt>Ctrl+Z / Ctrl+Y</dt><dd>Undo / Redo</dd></div>
+      <div><dt>Ctrl+I / Ctrl+E</dt><dd>Add Files / Export Video</dd></div>
+    </dl>
+  </div>
+
+  <!-- Smart High-Efficiency Export Modal (Warm Frosted Liquid Glass) -->
+  <dialog id="export-dialog" aria-labelledby="export-dialog-title">
+    <div class="export-modal-inner">
+      <header class="export-header">
+        <div class="export-title-wrap">
+          <img src="/pishdada-avatar.png" alt="" width="26" height="26" class="mini-cat-avatar">
+          <h1 id="export-dialog-title">Smart High-Efficiency Export</h1>
+        </div>
+        <button type="button" id="btn-export-close" class="btn btn-glass btn-xs" aria-label="Close export dialog">Close</button>
+      </header>
+
+      <!-- Config View -->
+      <div id="export-config-view" class="export-body">
+        <div class="export-grid">
+          <div class="export-left">
+            <label class="export-section-label">Compression Codec</label>
+            <div class="codec-cards" id="codec-cards">
+              <button type="button" class="codec-card glass-sheen active" data-codec="hevc">
+                <div class="codec-top">
+                  <strong>H.265 / HEVC</strong>
+                  <span class="tag-apricot">Recommended</span>
+                </div>
+                <span class="codec-desc">~50–70% smaller than H.264, visually lossless up to 4K</span>
+              </button>
+              <button type="button" class="codec-card glass-sheen" data-codec="av1">
+                <div class="codec-top">
+                  <strong>AV1 (SVT-AV1)</strong>
+                  <span class="tag-sage">Smallest File</span>
+                </div>
+                <span class="codec-desc">Next-gen compression for maximum file size savings</span>
+              </button>
+              <button type="button" class="codec-card glass-sheen" data-codec="h264">
+                <div class="codec-top">
+                  <strong>Optimized H.264</strong>
+                  <span class="tag-muted">Universal</span>
+                </div>
+                <span class="codec-desc">Plays everywhere on older phones, TVs, and browsers</span>
+              </button>
+              <button type="button" class="codec-card glass-sheen" data-codec="copy">
+                <div class="codec-top">
+                  <strong>Lossless Stream Copy</strong>
+                  <span class="tag-rose">Instant</span>
+                </div>
+                <span class="codec-desc">Zero re-encoding when trimming/merging matching clips</span>
+              </button>
+            </div>
+
+            <div id="preset-block">
+              <label class="export-section-label">Efficiency Preset</label>
+              <div class="preset-pills" id="export-preset-pills">
+                <button type="button" class="pill active" data-preset="max_quality">Max Quality / Small Size</button>
+                <button type="button" class="pill" data-preset="balanced">Balanced</button>
+                <button type="button" class="pill" data-preset="ultra_compact">Ultra Compact</button>
+                <button type="button" class="pill" data-preset="custom">Custom CRF</button>
+              </div>
+              <div id="custom-crf-row" class="custom-crf-row" hidden>
+                <label class="slider-field">
+                  <div class="slider-label-row">
+                    <span>CRF (Lower = Higher Quality)</span>
+                    <span class="mono-val" id="export-crf-val">22</span>
+                  </div>
+                  <input type="range" id="export-crf" min="14" max="38" step="1" value="22">
+                </label>
+              </div>
+            </div>
+
+            <div class="grid-3 export-specs">
+              <label class="field">
+                <span>Resolution</span>
+                <select id="export-res">
+                  <option value="source">Match Source</option>
+                  <option value="2160p">4K UHD (2160p)</option>
+                  <option value="1440p">QHD (1440p)</option>
+                  <option value="1080p">Full HD (1080p)</option>
+                  <option value="720p">HD (720p)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Frame Rate</span>
+                <select id="export-fps">
+                  <option value="source">Match Source</option>
+                  <option value="60">60 fps</option>
+                  <option value="30">30 fps</option>
+                  <option value="24">24 fps</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Container</span>
+                <select id="export-container">
+                  <option value="mp4">.MP4</option>
+                  <option value="mkv">.MKV</option>
+                  <option value="webm">.WebM</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="hw-card">
+              <label class="hw-toggle-row">
+                <input type="checkbox" id="export-hw" checked>
+                <span>Use Hardware Acceleration when available (NVENC / QuickSync / AMF)</span>
+              </label>
+              <div class="hw-badges" id="hw-badges"></div>
+            </div>
+          </div>
+
+          <div class="export-right">
+            <div class="estimate-card">
+              <div class="est-header">
+                <span>Estimated Size &amp; Quality</span>
+                <span class="est-savings-pill" id="est-savings-pill">—</span>
+              </div>
+
+              <div class="est-compare">
+                <div class="est-col">
+                  <span class="est-lbl">Source (Trimmed)</span>
+                  <strong class="est-val" id="est-source-size">—</strong>
+                </div>
+                <div class="est-arrow">→</div>
+                <div class="est-col">
+                  <span class="est-lbl">Estimated Output</span>
+                  <strong class="est-val apricot" id="est-output-size">—</strong>
+                </div>
+              </div>
+
+              <div class="est-bars">
+                <div class="est-bar-row">
+                  <span>Source</span>
+                  <div class="bar-track"><div class="bar-fill src" style="width: 100%"></div></div>
+                </div>
+                <div class="est-bar-row">
+                  <span>Pish Dada</span>
+                  <div class="bar-track"><div class="bar-fill out" id="est-out-bar" style="width: 35%"></div></div>
+                </div>
+              </div>
+
+              <div class="est-meta-list">
+                <div><span>Quality Rating</span><strong id="est-quality">—</strong></div>
+                <div><span>Target Output</span><strong id="est-target-res">—</strong></div>
+                <div><span>Encoder</span><strong id="est-encoder">—</strong></div>
+                <div><span>Stream Copy</span><strong id="est-copy-status">—</strong></div>
+              </div>
+            </div>
+
+            <div class="output-path-box">
+              <label class="field">
+                <span>Save To</span>
+                <div class="path-input-row">
+                  <input type="text" id="export-output-path" placeholder="Output file path...">
+                  <button type="button" id="btn-export-browse" class="btn btn-glass btn-sm">Browse</button>
+                </div>
+              </label>
+            </div>
+
+            <div class="export-cta-row">
+              <button type="button" id="btn-export-cancel-cfg" class="btn btn-ghost">Cancel</button>
+              <button type="button" id="btn-start-export" class="btn btn-primary btn-lg glass-sheen">Start High-Efficiency Export</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress View -->
+      <div id="export-progress-view" class="export-progress-view" hidden>
+        <div class="progress-card">
+          <div class="progress-head">
+            <strong id="exp-prog-title">Compressing &amp; encoding your video...</strong>
+            <span class="mono-val" id="exp-prog-pct">0%</span>
+          </div>
+          <progress id="exp-progress-bar" max="100" value="0"></progress>
+          <div class="progress-stats">
+            <span>Speed: <strong id="exp-prog-speed">0x</strong></span>
+            <span>ETA: <strong id="exp-prog-eta">—</strong></span>
+            <span>Encoder: <strong id="exp-prog-enc">—</strong></span>
+          </div>
+          <p class="fallback-notice" id="exp-fallback-notice" hidden></p>
+          <div class="progress-actions">
+            <button type="button" id="btn-cancel-export" class="btn btn-glass">Cancel Export</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Complete Summary View -->
+      <div id="export-done-view" class="export-done-view" hidden>
+        <div class="done-card">
+          <div class="done-badge">Export Complete</div>
+          <h2 id="exp-done-savings">Saved —% file size!</h2>
+          <p class="done-path" id="exp-done-path">—</p>
+          <div class="done-metrics">
+            <div><span>Original Trimmed</span><strong id="exp-done-src">—</strong></div>
+            <div><span>Final Output</span><strong class="apricot" id="exp-done-out">—</strong></div>
+            <div><span>Elapsed Time</span><strong id="exp-done-time">—</strong></div>
+            <div><span>Encoder Used</span><strong id="exp-done-enc">—</strong></div>
+          </div>
+          <div class="done-actions">
+            <button type="button" id="btn-reveal-export" class="btn btn-glass">Show in Folder</button>
+            <button type="button" id="btn-export-another" class="btn btn-ghost">Export Another</button>
+            <button type="button" id="btn-export-done-close" class="btn btn-primary glass-sheen">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
