@@ -1,0 +1,115 @@
+name: Build & Release Windows App
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v2.0.0)'
+        required: true
+        default: 'v2.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "${{ github.event.inputs.tag }}"
+          } else {
+            $tag = "${{ github.ref_name }}"
+          }
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Build PishDada.exe and PishDada-Setup.exe
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
+
+      - name: Package portable ZIP and checksums
+        shell: pwsh
+        run: |
+          $stageRoot = Join-Path $PWD "release-stage"
+          $portableDir = Join-Path $stageRoot "PishDada"
+          $outDir = Join-Path $PWD "release-artifacts"
+          New-Item -ItemType Directory -Path $portableDir, $outDir -Force | Out-Null
+
+          Copy-Item -Path (Join-Path $PWD "dist\*") -Destination $portableDir -Recurse -Force
+          Remove-Item (Join-Path $portableDir "PishDada-Setup.exe") -Force -ErrorAction SilentlyContinue
+
+          $portableZip = Join-Path $outDir "PishDada-Portable-win-x64.zip"
+          Compress-Archive -Path $portableDir -DestinationPath $portableZip -CompressionLevel Optimal -Force
+
+          $setupExe = Join-Path $outDir "PishDada-Setup.exe"
+          Copy-Item (Join-Path $PWD "dist\PishDada-Setup.exe") $setupExe -Force
+
+          $setupHash = (Get-FileHash -Algorithm SHA256 $setupExe).Hash.ToLower()
+          $zipHash = (Get-FileHash -Algorithm SHA256 $portableZip).Hash.ToLower()
+          $setupSize = [Math]::Round((Get-Item $setupExe).Length / 1MB, 2)
+          $zipSize = [Math]::Round((Get-Item $portableZip).Length / 1KB, 0)
+
+          @"
+          ## Pish Dada ${{ steps.meta.outputs.tag }} — Video Editor & Batch Media Compressor
+
+          ### Direct Downloads (Windows x64)
+          - **Windows Installer (Recommended):** [``PishDada-Setup.exe``](https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/PishDada-Setup.exe) (~$setupSize MB — no admin rights required, includes Start Menu/Desktop shortcuts & clean uninstaller)
+          - **Portable App (Direct Download):** [``PishDada-Portable-win-x64.zip``](https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/PishDada-Portable-win-x64.zip) (~$zipSize KB — extract and run ``PishDada.exe`` directly)
+
+          ### Highlights
+          - **Multi-Layer Video Studio**: Premiere-inspired 10-tool timeline dock, unlimited V/A tracks, audio-sample precision stepping (``20.8 µs``), keyframed motion/transform, dB audio mixing & detach, transitions, and interactive crop.
+          - **Smart High-Efficiency Export**: H.265/HEVC, AV1, optimized H.264, and instant Lossless Stream Copy with automatic GPU hardware acceleration (NVENC / QuickSync / AMF / MediaFoundation) and live size/SSIM estimation.
+          - **Batch Media Compressor**: Drag-and-drop folders or files for fast perceptually lossless audio (``MP3``, ``M4A/AAC``, ``Opus``, ``FLAC``) and video (``H.264``, ``H.265``) batch compression.
+
+          ### Requirements
+          - Windows 10 / 11 (x64) with Microsoft Edge WebView2 Runtime
+          - FFmpeg & FFprobe on ``PATH`` (e.g. ``winget install Gyan.FFmpeg``)
+
+          ### SHA-256 Checksums
+          ``````text
+          $setupHash  PishDada-Setup.exe
+          $zipHash  PishDada-Portable-win-x64.zip
+          ``````
+          "@ | Set-Content -Path (Join-Path $outDir "notes.md") -Encoding UTF8
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $exists = $false
+          try {
+            gh release view $tag --repo "${{ github.repository }}" | Out-Null
+            $exists = $true
+          } catch {
+            $exists = $false
+          }
+
+          if ($exists) {
+            gh release upload $tag `
+              "release-artifacts/PishDada-Setup.exe#PishDada-Setup.exe (Windows Installer)" `
+              "release-artifacts/PishDada-Portable-win-x64.zip#PishDada-Portable-win-x64.zip (Portable App)" `
+              --clobber --repo "${{ github.repository }}"
+            gh release edit $tag `
+              --title "Pish Dada $tag" `
+              --notes-file "release-artifacts/notes.md" `
+              --repo "${{ github.repository }}"
+          } else {
+            gh release create $tag `
+              "release-artifacts/PishDada-Setup.exe#PishDada-Setup.exe (Windows Installer)" `
+              "release-artifacts/PishDada-Portable-win-x64.zip#PishDada-Portable-win-x64.zip (Portable App)" `
+              --title "Pish Dada $tag" `
+              --notes-file "release-artifacts/notes.md" `
+              --repo "${{ github.repository }}"
+          }

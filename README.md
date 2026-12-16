@@ -16,6 +16,19 @@
 
 ---
 
+## Download (Windows x64)
+
+| Package | Direct Download | Notes |
+| --- | --- | --- |
+| **Windows Installer** *(Recommended)* | [**Download `PishDada-Setup.exe`**](https://github.com/thatsokdude/pishdada/releases/latest/download/PishDada-Setup.exe) | ~1.1 MB single-file installer · No admin rights required · Start Menu/Desktop shortcuts & clean uninstaller |
+| **Portable App** *(Direct Run)* | [**Download `PishDada-Portable-win-x64.zip`**](https://github.com/thatsokdude/pishdada/releases/latest/download/PishDada-Portable-win-x64.zip) | ~860 KB · Unzip anywhere and run `PishDada.exe` directly |
+
+Browse all versions and SHA-256 checksums on the [**Releases**](https://github.com/thatsokdude/pishdada/releases) page.
+
+> **Prerequisite:** Requires FFmpeg & FFprobe on `PATH` (install in one command: `winget install Gyan.FFmpeg`).
+
+---
+
 ## What is Pish Dada?
 
 **Pish Dada** is an open-source, ultra-lightweight (~1.7 MB installed, no admin rights required) Windows desktop studio that combines two everyday creator tools in a warm frosted Liquid Glass interface:
