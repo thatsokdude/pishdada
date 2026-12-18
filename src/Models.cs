@@ -60,6 +60,8 @@ namespace Tushdada
         public double volumeDb { get; set; }   // Premiere dB (-48..+12, 0 = unity)
         public bool hasVolumeDb { get; set; }
         public bool muted { get; set; }
+        public bool disabled { get; set; }
+        public string labelColor { get; set; }
         public double fadeIn { get; set; }
         public double fadeOut { get; set; }
         public double speed { get; set; }
@@ -94,6 +96,10 @@ namespace Tushdada
         public string fps { get; set; }
         public string container { get; set; }
         public bool useHardware { get; set; }
+        public string socialProfile { get; set; } // custom | youtube_4k | youtube_1080p | instagram_reels_4k | instagram_reels_1080p | instagram_feed_4x5
+        public string scaleMode { get; set; }     // fit | fill
+        public double rangeIn { get; set; }       // optional In/Out export start (s)
+        public double rangeOut { get; set; }      // optional In/Out export end (s); <=0 means full timeline
     }
 
     public class EstimateResult

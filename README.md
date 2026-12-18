@@ -7,7 +7,7 @@
 **Lightweight Multi-Layer Video Editor & Perceptually Lossless Batch Media Compressor for Windows**
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64-f4c8a3?style=flat-square&labelColor=221d19)](https://github.com/thatsokdude/pishdada)
-[![Version](https://img.shields.io/badge/Version-2.0.0-c9dcf6?style=flat-square&labelColor=221d19)](https://github.com/thatsokdude/pishdada)
+[![Version](https://img.shields.io/badge/Version-2.1.0-c9dcf6?style=flat-square&labelColor=221d19)](https://github.com/thatsokdude/pishdada/releases/latest)
 [![Runtime](https://img.shields.io/badge/Shell-.NET%20WinForms%20%2B%20WebView2-bde7db?style=flat-square&labelColor=221d19)](https://github.com/thatsokdude/pishdada)
 [![Engine](https://img.shields.io/badge/Engine-FFmpeg%20%2F%20FFprobe-fde9d6?style=flat-square&labelColor=221d19)](https://ffmpeg.org/)
 [![License](https://img.shields.io/badge/License-MIT-d96b86?style=flat-square&labelColor=221d19)](LICENSE)
@@ -33,7 +33,7 @@ Browse all versions and SHA-256 checksums on the [**Releases**](https://github.c
 
 **Pish Dada** is an open-source, ultra-lightweight (~1.7 MB installed, no admin rights required) Windows desktop studio that combines two everyday creator tools in a warm frosted Liquid Glass interface:
 
-1. **Multi-Layer Video Editor** — A Premiere-inspired timeline editor with unlimited video/audio layers, keyframe motion controls, audio-sample precision stepping (down to `20.8 µs`), interactive cropping, transitions, and smart hardware-accelerated export.
+1. **Multi-Layer Video Editor** — A Premiere-inspired timeline editor with unlimited video/audio layers, filmstrip thumbnails, live stereo VU meter, sequence markers, In/Out export ranges, keyframe motion controls, audio-sample precision stepping (down to `20.8 µs`), interactive cropping, transitions, and one-click YouTube/Instagram 4K export profiles.
 2. **Batch Media Compressor** — A fast drag-and-drop queue for shrinking folders of video and audio files (WAV/FLAC to MP3/M4A/Opus/FLAC, and MP4/MOV/MKV/AVI/WebM to H.264/H.265) with perceptually lossless presets and real-time savings tracking.
 
 Instead of bundling a heavy browser runtime, Pish Dada compiles into a tiny native C# WinForms + **Microsoft WebView2** shell backed by an embedded local HTTP server (`LocalServer.cs`) and **FFmpeg / FFprobe**.
@@ -43,22 +43,24 @@ Instead of bundling a heavy browser runtime, Pish Dada compiles into a tiny nati
 ## Features
 
 ### Video Editor Studio
-- **Dynamic Multi-Track Timeline**: Add unlimited Video overlay tracks (`V1`, `V2`, `V3`...) and simultaneous Audio tracks (`A1`, `A2`, `A3`...) with track visibility, mute, and solo controls.
-- **10-Tool Premiere-Style Vertical Dock**:
+- **Project Assets Bin**: Search imported media, filter by `All` / `Video` / `Img` / `Audio`, and switch between List and Grid views.
+- **Dynamic Multi-Track Timeline**: Unlimited Video overlay tracks (`V1`, `V2`, `V3`...) and simultaneous Audio tracks (`A1`, `A2`, `A3`...) with filmstrip video thumbnails, adjustable track height (`↕-`/`↕+`), color labels, clip enable/disable (`Shift+E`), and track hide/mute/solo controls.
+- **10-Tool Premiere-Style Dock + Pro Fast Cuts**:
   - Selection (`V`), Track Select Forward (`A`), Ripple Edit (`B`), Rolling Edit (`N`), Rate Stretch (`R`), Razor (`C` — `Shift+Click` cuts all tracks), Slip (`Y`), Crop Frame (`K`), Hand (`H`), and Zoom (`Z`).
+  - Instant **Ripple Trim Left / Right to Playhead** (`Q` / `W`), **In/Out Export Range** (`I` / `O` / `Alt+X`), **Sequence Markers** (`Shift+M`), **Alt+Drag** clip duplication, and **Copy/Paste** (`Ctrl+C` / `Ctrl+V`).
+- **Live Stereo Audio Level Meter**: Real-time left/right master dB VU meter beside the timeline, paired with dB gain (`-48 dB` to `+12 dB`), mute, Fade In/Out, and one-click **Detach Audio to Track A1**.
 - **Sample-Accurate Precision**: Step and zoom down to **1 audio sample (`20.8 µs`)**, `1 ms`, `10 ms`, or `1 frame`, with magnetic snapping, ripple mode, gap closing, and Undo/Redo history.
 - **Motion, Transform & Keyframes**: Position X/Y (with direct drag-to-reposition on the preview canvas), Scale (`10–300%`), Rotation (`-180°` to `+180°`), Opacity (`0–100%`), and Linear/Ease keyframe interpolation.
-- **Audio Mixing & Detach**: Premiere-style gain in dB (`-48 dB` to `+12 dB`), mute, Fade In/Out, and one-click **Detach Audio to Track A1**.
 - **Transitions & Interactive Crop**: Cross Dissolve and Dip to Black edit-point transitions, plus an on-preview interactive crop box with `Source`, `16:9`, `9:16`, `1:1`, and `4:5` aspect presets.
 
-### Smart High-Efficiency Export
-- **Modern Codecs**:
-  - **H.265 / HEVC** — ~50–70% smaller than H.264, visually lossless up to 4K UHD.
-  - **AV1 (SVT-AV1 / Hardware)** — Maximum file-size savings.
-  - **Optimized H.264** — Universal playback across older phones, TVs, and browsers.
-  - **Lossless Stream Copy** — Instant zero-re-encode cuts and merges when source streams match.
+### Smart High-Efficiency Export & Social Profiles
+- **One-Click Platform Profiles**:
+  - **YouTube 4K Fast** (`3840×2160` HEVC, BT.709, ~80% smaller) & **YouTube 1080p**
+  - **Instagram Reels 4K** (`2160×3840` 9:16 Smart Fill), **Instagram Reels HD** (`1080×1920` H.264 High), and **Instagram Feed 4:5** (`1080×1350` Smart Fill)
+  - Supports **In → Out range-only export** and **Fit vs. Smart Fill Crop (No Bars)** framing.
+- **Modern Codecs**: **H.265 / HEVC**, **AV1 (SVT-AV1 / Hardware)**, **Optimized H.264**, and instant **Lossless Stream Copy** (zero re-encode cuts & merges).
 - **Auto Hardware Acceleration**: Automatically probes and uses **NVIDIA NVENC**, **Intel QuickSync (QSV)**, **AMD AMF**, or **Windows MediaFoundation** with graceful software (`libx265`, `libsvtav1`, `libx264`) fallback.
-- **Live Size & SSIM Estimator**: Preview estimated output file size, percentage savings, and SSIM quality rating before starting an export, with `Max Quality`, `Balanced`, `Ultra Compact`, and `Custom CRF` modes.
+- **Live Size & SSIM Estimator**: Preview estimated output file size, percentage savings, and SSIM quality rating before exporting, with `Max Quality`, `Balanced`, `Ultra Compact`, and `Custom CRF` modes.
 
 ### Batch Media Compressor
 - **Drag-and-Drop Files or Entire Folders**: Queue mixed audio and video files in one go.
@@ -73,6 +75,12 @@ Instead of bundling a heavy browser runtime, Pish Dada compiles into a tiny nati
 | Shortcut | Action |
 | --- | --- |
 | `Space` | Play / Pause |
+| `Q` / `W` | Ripple Trim Left / Right to Playhead |
+| `I` / `O` / `Alt+X` | Set Export In / Out Range / Clear Range |
+| `Shift+M` | Add Sequence Marker at Playhead |
+| `Alt+Drag` | Duplicate Clip on Timeline |
+| `Ctrl+C` / `Ctrl+V` | Copy / Paste Clip at Playhead |
+| `Shift+E` | Enable / Disable Clip |
 | `Left` / `Right` | Step playhead 1 unit (`20.8 µs` / `1 ms` / `10 ms` / `1f`) |
 | `Shift+Left` / `Shift+Right` | Step playhead 10 units |
 | `Up` / `Down` | Jump to Previous / Next Edit Point |

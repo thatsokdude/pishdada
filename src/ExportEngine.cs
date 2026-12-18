@@ -40,13 +40,26 @@ namespace Tushdada
 
         private static double GetEffectiveGain(TimelineClip c)
         {
-            if (c.muted) return 0.0;
+            if (c.muted || c.disabled) return 0.0;
             if (c.hasVolumeDb)
             {
                 if (c.volumeDb <= -47.5) return 0.0;
                 return Math.Pow(10.0, c.volumeDb / 20.0);
             }
             return c.volume;
+        }
+
+        private static bool HasExportRange(ExportRequest req, double fullDur, out double rIn, out double rOut)
+        {
+            rIn = 0.0;
+            rOut = fullDur;
+            if (req != null && req.rangeOut > req.rangeIn + 0.05 && req.rangeIn >= 0.0)
+            {
+                rIn = Math.Max(0.0, Math.Min(req.rangeIn, Math.Max(0.0, fullDur - 0.05)));
+                rOut = Math.Max(rIn + 0.05, Math.Min(req.rangeOut, fullDur));
+                return (rIn > 0.01 || rOut < fullDur - 0.01);
+            }
+            return false;
         }
 
         public static EstimateResult EstimateExport(ExportRequest req)
@@ -62,8 +75,12 @@ namespace Tushdada
             List<TimelineClip> videoClips = GetVideoClipsSorted(req.clips, req.hiddenTracks);
             List<TimelineClip> audioClips = GetAudioOnlyClipsSorted(req.clips, req.mutedTracks);
 
-            double totalDur = ComputeTotalDuration(req.clips);
+            double fullDur = ComputeTotalDuration(req.clips);
+            double rIn, rOut;
+            bool useRange = HasExportRange(req, fullDur, out rIn, out rOut);
+            double totalDur = useRange ? Math.Max(0.05, rOut - rIn) : fullDur;
             long srcBytes = ComputeTrimmedSourceBytes(req.clips);
+            if (useRange && fullDur > 0.05) srcBytes = (long)Math.Max(1024, srcBytes * (totalDur / fullDur));
 
             int targetW, targetH;
             double targetFps;
@@ -530,14 +547,26 @@ namespace Tushdada
                         vChain.AppendFormat(CultureInfo.InvariantCulture, ",crop={0}:{1}:{2}:{3}", cw, ch, cx, cy);
                     }
 
-                    // Scale to fit target canvas * Motion Scale %
+                    // Scale to fit (or center-fill crop for vertical 9:16 Reels / 4:5 Feed!) * Motion Scale %
+                    bool fillCanvas = string.Equals(req.scaleMode ?? "fit", "fill", StringComparison.OrdinalIgnoreCase) && ParseTrackIndex(c.track) == 1;
                     int scaledBoxW = Math.Max(16, (((int)Math.Round(targetW * (scalePct / 100.0))) / 2) * 2);
                     int scaledBoxH = Math.Max(16, (((int)Math.Round(targetH * (scalePct / 100.0))) / 2) * 2);
-                    vChain.AppendFormat(
-                        CultureInfo.InvariantCulture,
-                        ",scale={0}:{1}:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1,format=yuva420p",
-                        scaledBoxW, scaledBoxH
-                    );
+                    if (fillCanvas)
+                    {
+                        vChain.AppendFormat(
+                            CultureInfo.InvariantCulture,
+                            ",scale={0}:{1}:force_original_aspect_ratio=increase:flags=lanczos,crop={0}:{1},setsar=1,format=yuva420p",
+                            scaledBoxW, scaledBoxH
+                        );
+                    }
+                    else
+                    {
+                        vChain.AppendFormat(
+                            CultureInfo.InvariantCulture,
+                            ",scale={0}:{1}:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1,format=yuva420p",
+                            scaledBoxW, scaledBoxH
+                        );
+                    }
 
                     // Rotation (static or animated keyframe expression!)
                     bool hasAnimRot = HasAnimatedProperty(c.keyframes, "rotation");
@@ -567,7 +596,7 @@ namespace Tushdada
                     if (!string.IsNullOrEmpty(c.transitionIn) && c.transitionIn != "none" && c.transitionDur > 0.02)
                     {
                         effFadeIn = Math.Max(effFadeIn, c.transitionDur);
-                        alphaFadeIn = (c.transitionIn == "dissolve");
+                        alphaFadeIn = (c.transitionIn == "dissolve" || c.transitionIn == "cross_dissolve");
                     }
                     if (effFadeIn > 0.02)
                     {
@@ -603,7 +632,19 @@ namespace Tushdada
                     prevComposite = nextComp;
                 }
 
-                fc.AppendFormat("[{0}]format=yuv420p[vout];\n", prevComposite);
+                double rInV, rOutV;
+                if (HasExportRange(req, totalDur, out rInV, out rOutV))
+                {
+                    fc.AppendFormat(
+                        CultureInfo.InvariantCulture,
+                        "[{0}]trim=start={1:0.###}:end={2:0.###},setpts=PTS-STARTPTS,format=yuv420p[vout];\n",
+                        prevComposite, rInV, rOutV
+                    );
+                }
+                else
+                {
+                    fc.AppendFormat("[{0}]format=yuv420p[vout];\n", prevComposite);
+                }
                 videoMap = "[vout]";
             }
             else
@@ -620,7 +661,7 @@ namespace Tushdada
             {
                 foreach (TimelineClip c in req.clips)
                 {
-                    if (mutedSet.Contains(c.track ?? "v1")) continue;
+                    if (c.disabled || mutedSet.Contains(c.track ?? "v1")) continue;
                     allAudioCandidates.Add(c);
                 }
             }
@@ -694,10 +735,9 @@ namespace Tushdada
             {
                 if (videoClips.Count > 0)
                 {
-                    // Ensure clean silent audio track when video has no audio
-                    fc.AppendFormat(CultureInfo.InvariantCulture, "anullsrc=r=48000:cl=stereo,atrim=0:{0:0.###},asetpts=PTS-STARTPTS[aout];\n", Math.Max(0.05, totalDur));
+                    fc.AppendFormat(CultureInfo.InvariantCulture, "anullsrc=r=48000:cl=stereo,atrim=0:{0:0.###},asetpts=PTS-STARTPTS[aout_pre];\n", Math.Max(0.05, totalDur));
                     hasAudioOut = true;
-                    audioMap = "[aout]";
+                    audioMap = "[aout_pre]";
                 }
                 else
                 {
@@ -714,8 +754,19 @@ namespace Tushdada
             {
                 hasAudioOut = true;
                 foreach (string ai in audioMixInputs) fc.Append(ai);
-                fc.AppendFormat("amix=inputs={0}:duration=longest:dropout_transition=0:normalize=0[aout];\n", audioMixInputs.Count);
-                audioMap = "[aout]";
+                fc.AppendFormat("amix=inputs={0}:duration=longest:dropout_transition=0:normalize=0[aout_pre];\n", audioMixInputs.Count);
+                audioMap = "[aout_pre]";
+            }
+
+            double rInA, rOutA;
+            if (hasAudioOut && !string.IsNullOrEmpty(audioMap) && HasExportRange(req, totalDur, out rInA, out rOutA))
+            {
+                fc.AppendFormat(
+                    CultureInfo.InvariantCulture,
+                    "{0}atrim=start={1:0.###}:end={2:0.###},asetpts=PTS-STARTPTS[aout_rng];\n",
+                    audioMap, rInA, rOutA
+                );
+                audioMap = "[aout_rng]";
             }
 
             inputArgs = localInputs;
@@ -799,9 +850,12 @@ namespace Tushdada
         {
             string preset = (req.preset ?? "max_quality").ToLowerInvariant();
             string container = (req.container ?? "mp4").ToLowerInvariant();
+            string social = (req.socialProfile ?? "custom").ToLowerInvariant();
 
             int crf = GetCrfForPreset(codec, preset, req.customCrf);
             string audioBitrate = preset == "ultra_compact" ? "96k" : (preset == "balanced" ? "128k" : "192k");
+            if (social == "youtube_4k") audioBitrate = "256k";
+            else if (social.StartsWith("instagram_") || social == "youtube_1080p") audioBitrate = "192k";
 
             var args = new StringBuilder();
             args.Append("-y -v error -progress pipe:1 -nostats ");
@@ -815,6 +869,11 @@ namespace Tushdada
             {
                 args.AppendFormat("-map \"{0}\" ", videoMap);
                 args.Append(GetVideoEncoderArgs(encId, crf, container)).Append(" ");
+                // Tag Rec.709 color space so YouTube & Instagram never shift/wash out colors!
+                if (container == "mp4" || social != "custom")
+                {
+                    args.Append("-color_primaries bt709 -color_trc bt709 -colorspace bt709 ");
+                }
             }
 
             if (hasAudioOut && !string.IsNullOrEmpty(audioMap))
@@ -826,7 +885,7 @@ namespace Tushdada
                 }
                 else
                 {
-                    args.AppendFormat("-c:a aac -b:a {0} ", audioBitrate);
+                    args.AppendFormat("-c:a aac -ar 48000 -b:a {0} ", audioBitrate);
                 }
             }
 
@@ -837,7 +896,9 @@ namespace Tushdada
 
             args.AppendFormat("\"{0}\"", req.outputPath);
 
-            return RunFfmpegWithProgress(job, args.ToString(), totalDur, out errOut);
+            double rInE, rOutE;
+            double effDur = HasExportRange(req, totalDur, out rInE, out rOutE) ? Math.Max(0.05, rOutE - rInE) : totalDur;
+            return RunFfmpegWithProgress(job, args.ToString(), effDur, out errOut);
         }
 
         private static int GetCrfForPreset(string codec, string preset, int customCrf)
@@ -976,6 +1037,16 @@ namespace Tushdada
                 reason = "Resolution or FPS override requires re-encoding";
                 return false;
             }
+            if (req.rangeOut > req.rangeIn + 0.05)
+            {
+                reason = "In/Out export range requires re-encoding";
+                return false;
+            }
+            if (!string.IsNullOrEmpty(req.socialProfile) && req.socialProfile != "custom")
+            {
+                reason = "Social media profile optimizes encoding for platform uploads";
+                return false;
+            }
 
             foreach (TimelineClip c in videoClips)
             {
@@ -1075,6 +1146,7 @@ namespace Tushdada
             if (clips == null) return list;
             foreach (TimelineClip c in clips)
             {
+                if (c.disabled) continue;
                 string tr = c.track ?? "v1";
                 if (IsVideoTrack(tr) && !hidden.Contains(tr)) list.Add(c);
             }
@@ -1091,6 +1163,7 @@ namespace Tushdada
             if (clips == null) return list;
             foreach (TimelineClip c in clips)
             {
+                if (c.disabled) continue;
                 string tr = c.track ?? "v1";
                 if (IsAudioTrack(tr) && !muted.Contains(tr)) list.Add(c);
             }
@@ -1182,7 +1255,10 @@ namespace Tushdada
             }
 
             string resOpt = (req.resolution ?? "source").ToLowerInvariant();
-            if (resOpt == "2160p") h = 2160;
+            if (resOpt == "vertical_2160p") { w = 2160; h = 3840; }
+            else if (resOpt == "vertical_1080p") { w = 1080; h = 1920; }
+            else if (resOpt == "portrait_4x5") { w = 1080; h = 1350; }
+            else if (resOpt == "2160p") h = 2160;
             else if (resOpt == "1440p") h = 1440;
             else if (resOpt == "1080p") h = 1080;
             else if (resOpt == "720p") h = 720;
@@ -1202,15 +1278,19 @@ namespace Tushdada
                 w = (int)Math.Round(h * aspect);
             }
 
-            if (w > 3840)
+            // Cap max dimension at 4K UHD (3840x2160 landscape OR 2160x3840 vertical!)
+            bool isPortraitOut = h > w;
+            int maxW = isPortraitOut ? 2160 : 3840;
+            int maxH = isPortraitOut ? 3840 : 2160;
+            if (w > maxW)
             {
-                h = (int)Math.Round(h * (3840.0 / w));
-                w = 3840;
+                h = (int)Math.Round(h * ((double)maxW / w));
+                w = maxW;
             }
-            if (h > 2160)
+            if (h > maxH)
             {
-                w = (int)Math.Round(w * (2160.0 / h));
-                h = 2160;
+                w = (int)Math.Round(w * ((double)maxH / h));
+                h = maxH;
             }
             w = Math.Max(2, (w / 2) * 2);
             h = Math.Max(2, (h / 2) * 2);

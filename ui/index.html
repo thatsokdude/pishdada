@@ -243,11 +243,23 @@
     <!-- STATE B: Minimalist Frosted Liquid Glass Video Studio (active when media/clips exist) -->
     <div class="editor-workspace" id="editor-workspace" hidden>
       <main class="studio-upper">
-        <!-- Left: Frosted Media Bin -->
+        <!-- Left: Frosted Media & Assets Bin (Search, Type Filters, Grid/List, Quick +V1/+V2) -->
         <aside class="panel glass-panel media-bin" id="media-bin">
           <div class="panel-header">
-            <h2>Media Bin</h2>
-            <span class="badge-muted" id="media-count">0</span>
+            <h2>Project Assets</h2>
+            <div class="btn-group">
+              <button type="button" id="btn-media-view" class="btn btn-ghost btn-xs" title="Toggle List / Grid asset view">Grid</button>
+              <span class="badge-muted" id="media-count">0</span>
+            </div>
+          </div>
+          <div class="media-filter-bar">
+            <input type="text" id="media-search" class="media-search-input" placeholder="Search assets..." aria-label="Search assets">
+            <div class="media-filter-pills" id="media-filter-pills">
+              <button type="button" class="m-pill active" data-mfilter="all">All</button>
+              <button type="button" class="m-pill" data-mfilter="video">Video</button>
+              <button type="button" class="m-pill" data-mfilter="image">Img</button>
+              <button type="button" class="m-pill" data-mfilter="audio">Audio</button>
+            </div>
           </div>
           <div class="drop-hint glass-sheen" id="media-drop-zone">
             <div class="drop-hint-text">Drop clips here or click <strong>Add Files</strong></div>
@@ -539,25 +551,34 @@
           <div class="timeline-toolbar">
             <div class="tool-group">
               <span class="active-tool-pill" id="active-tool-label">Selection (V)</span>
-              <button type="button" id="btn-split-playhead" class="btn btn-glass btn-xs" title="Split clip at playhead (S)">Split (S)</button>
+              <button type="button" id="btn-ripple-trim-start" class="btn btn-glass btn-xs" title="Ripple Trim Start to Playhead (Q) — Instant pro fast cut!">Trim L (Q)</button>
+              <button type="button" id="btn-ripple-trim-end" class="btn btn-glass btn-xs" title="Ripple Trim End to Playhead (W) — Instant pro fast cut!">Trim R (W)</button>
+              <button type="button" id="btn-split-playhead" class="btn btn-glass btn-xs" title="Split clip at playhead (S / Ctrl+K)">Split (S)</button>
               <button type="button" id="btn-delete-clip" class="btn btn-glass btn-xs" title="Delete selected clip or gap (Del)">Delete</button>
               <button type="button" id="btn-close-gap" class="btn btn-glass btn-xs" title="Ripple-close selected gap or all gaps on active track">Close Gap</button>
               <button type="button" id="btn-apply-dissolve" class="btn btn-glass btn-xs" title="Apply Cross Dissolve transition to selected clip (Ctrl+D)">Dissolve</button>
-              <button type="button" id="btn-nudge-left" class="btn btn-glass btn-xs" title="Nudge selected clip -1 unit (Alt+Left)">-1u</button>
-              <button type="button" id="btn-nudge-right" class="btn btn-glass btn-xs" title="Nudge selected clip +1 unit (Alt+Right)">+1u</button>
             </div>
 
             <div class="tool-sep"></div>
 
             <div class="tool-group">
-              <button type="button" id="btn-add-v-track" class="btn btn-glass btn-xs" title="Add video overlay layer above (V3, V4...)">+V Layer</button>
-              <button type="button" id="btn-add-a-track" class="btn btn-glass btn-xs" title="Add simultaneous audio layer below (A3, A4...)">+A Layer</button>
+              <button type="button" id="btn-mark-in" class="btn btn-glass btn-xs" title="Set Export In Point at Playhead (I)">In (I)</button>
+              <button type="button" id="btn-mark-out" class="btn btn-glass btn-xs" title="Set Export Out Point at Playhead (O)">Out (O)</button>
+              <button type="button" id="btn-clear-io" class="btn btn-ghost btn-xs" title="Clear In/Out Export Range (Alt+X)" hidden>Clear I/O</button>
+              <button type="button" id="btn-add-marker" class="btn btn-glass btn-xs" title="Add Sequence Marker at Playhead (Shift+M)">◆ Mark</button>
+              <button type="button" id="btn-add-v-track" class="btn btn-glass btn-xs" title="Add video overlay layer above (V3, V4...)">+V</button>
+              <button type="button" id="btn-add-a-track" class="btn btn-glass btn-xs" title="Add simultaneous audio layer below (A3, A4...)">+A</button>
               <button type="button" id="btn-snap-toggle" class="btn btn-toggle active btn-xs" title="Magnetic snapping to playhead and clip edges">Snap: ON</button>
               <button type="button" id="btn-ripple-toggle" class="btn btn-glass btn-xs" title="Auto-close gaps when moving or deleting clips">Ripple: OFF</button>
+              <button type="button" id="btn-toggle-thumbs" class="btn btn-toggle active btn-xs" title="Show filmstrip thumbnails inside video clips">Thumbs</button>
               <button type="button" id="btn-clear-project" class="btn btn-ghost btn-xs" title="Clear timeline and return to drop stage">Clear</button>
             </div>
 
             <div class="tool-group zoom-group">
+              <button type="button" id="btn-track-h-dec" class="btn btn-glass btn-xs" title="Compact track height">↕-</button>
+              <button type="button" id="btn-track-h-inc" class="btn btn-glass btn-xs" title="Expand track height">↕+</button>
+              <button type="button" id="btn-nudge-left" class="btn btn-glass btn-xs" title="Nudge selected clip -1 unit (Alt+Left)">-1ms</button>
+              <button type="button" id="btn-nudge-right" class="btn btn-glass btn-xs" title="Nudge selected clip +1 unit (Alt+Right)">+1ms</button>
               <button type="button" id="btn-zoom-out" class="btn btn-glass btn-xs" title="Zoom Out (-)">-</button>
               <span class="zoom-label" id="zoom-label">100%</span>
               <button type="button" id="btn-zoom-in" class="btn btn-glass btn-xs" title="Zoom In (+)">+</button>
@@ -576,6 +597,8 @@
               <div class="timeline-canvas" id="timeline-canvas">
                 <div class="time-ruler" id="time-ruler">
                   <canvas id="time-ruler-canvas"></canvas>
+                  <div class="timeline-io-bar" id="timeline-io-bar" hidden></div>
+                  <div class="timeline-markers-layer" id="timeline-markers-layer"></div>
                 </div>
                 <div class="track-lanes-list" id="track-lanes-list"></div>
                 <div class="playhead" id="playhead">
@@ -586,6 +609,15 @@
                 <div class="drag-tooltip" id="drag-tooltip" hidden></div>
                 <div class="razor-guide" id="razor-guide" hidden></div>
               </div>
+            </div>
+
+            <!-- Premiere-Style Live Stereo Audio Level Meter -->
+            <div class="timeline-vu-meter" id="timeline-vu-meter" title="Master Audio Level Meter (dB)">
+              <div class="vu-bars">
+                <div class="vu-track"><div class="vu-fill" id="vu-fill-l"></div></div>
+                <div class="vu-track"><div class="vu-fill" id="vu-fill-r"></div></div>
+              </div>
+              <span class="vu-lbl">dB</span>
             </div>
           </div>
 
@@ -618,10 +650,14 @@
     <h3>Keyboard Shortcuts</h3>
     <dl class="shortcut-list">
       <div><dt>Space</dt><dd>Play / Pause</dd></div>
+      <div><dt>Q / W</dt><dd>Ripple Trim Left / Right to Playhead</dd></div>
+      <div><dt>I / O / Alt+X</dt><dd>Set In / Out Export Range / Clear</dd></div>
+      <div><dt>Shift+M</dt><dd>Add Sequence Marker at Playhead</dd></div>
+      <div><dt>Alt+Drag</dt><dd>Duplicate Clip on Timeline</dd></div>
+      <div><dt>Ctrl+C / Ctrl+V</dt><dd>Copy / Paste Clip at Playhead</dd></div>
+      <div><dt>Shift+E</dt><dd>Enable / Disable Clip</dd></div>
       <div><dt>Left / Right</dt><dd>Step Playhead 1 unit (20.8µs / 1ms)</dd></div>
       <div><dt>Up / Down</dt><dd>Jump to Previous / Next Edit Point</dd></div>
-      <div><dt>Alt+Left / Right</dt><dd>Nudge Selected Clip ±1 unit</dd></div>
-      <div><dt>Mouse Wheel</dt><dd>Zoom to Cursor (down to samples)</dd></div>
       <div><dt>Ctrl+D</dt><dd>Apply Cross Dissolve Transition</dd></div>
       <div><dt>V / A / B / N / R</dt><dd>Select / Track / Ripple / Roll / Rate</dd></div>
       <div><dt>C / Y / K / H / Z</dt><dd>Razor / Slip / Crop / Hand / Zoom</dd></div>
@@ -644,6 +680,40 @@
 
       <!-- Config View -->
       <div id="export-config-view" class="export-body">
+        <!-- One-Click Social Media & 4K Fast-Upload Profiles -->
+        <div class="social-profiles-bar">
+          <div class="social-bar-head">
+            <label class="export-section-label" style="margin:0;">One-Click Platform Profiles (Visually Lossless · Ultra-Fast Upload)</label>
+            <span class="badge-muted" id="export-range-badge">Full Timeline</span>
+          </div>
+          <div class="social-cards" id="social-profile-cards">
+            <button type="button" class="social-card glass-sheen" data-social="youtube_4k">
+              <div class="social-top"><strong>YouTube 4K Fast</strong><span class="tag-rose">4K 16:9</span></div>
+              <span class="social-sub">3840×2160 · HEVC · BT.709 · ~80% smaller</span>
+            </button>
+            <button type="button" class="social-card glass-sheen" data-social="youtube_1080p">
+              <div class="social-top"><strong>YouTube 1080p</strong><span class="tag-apricot">1080p</span></div>
+              <span class="social-sub">1920×1080 · HEVC · BT.709 · Fast upload</span>
+            </button>
+            <button type="button" class="social-card glass-sheen" data-social="instagram_reels_4k">
+              <div class="social-top"><strong>Instagram Reels 4K</strong><span class="tag-sage">9:16 4K</span></div>
+              <span class="social-sub">2160×3840 · Smart Fill · Ultra-crisp</span>
+            </button>
+            <button type="button" class="social-card glass-sheen" data-social="instagram_reels_1080p">
+              <div class="social-top"><strong>Instagram Reels HD</strong><span class="tag-muted">9:16 Safe</span></div>
+              <span class="social-sub">1080×1920 · H.264 High · Max compat</span>
+            </button>
+            <button type="button" class="social-card glass-sheen" data-social="instagram_feed_4x5">
+              <div class="social-top"><strong>Instagram Feed 4:5</strong><span class="tag-muted">4:5</span></div>
+              <span class="social-sub">1080×1350 · Smart Fill · Tiny size</span>
+            </button>
+            <button type="button" class="social-card glass-sheen active" data-social="custom">
+              <div class="social-top"><strong>Custom Studio</strong><span class="tag-apricot">Manual</span></div>
+              <span class="social-sub">Choose any codec, CRF, size &amp; copy</span>
+            </button>
+          </div>
+        </div>
+
         <div class="export-grid">
           <div class="export-left">
             <label class="export-section-label">Compression Codec</label>
@@ -702,10 +772,20 @@
                 <span>Resolution</span>
                 <select id="export-res">
                   <option value="source">Match Source</option>
-                  <option value="2160p">4K UHD (2160p)</option>
-                  <option value="1440p">QHD (1440p)</option>
-                  <option value="1080p">Full HD (1080p)</option>
-                  <option value="720p">HD (720p)</option>
+                  <option value="2160p">4K UHD (3840×2160)</option>
+                  <option value="1440p">QHD (2560×1440)</option>
+                  <option value="1080p">Full HD (1920×1080)</option>
+                  <option value="720p">HD (1280×720)</option>
+                  <option value="vertical_2160p">4K Vertical 9:16 (2160×3840)</option>
+                  <option value="vertical_1080p">HD Vertical 9:16 (1080×1920)</option>
+                  <option value="portrait_4x5">Portrait 4:5 (1080×1350)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Framing</span>
+                <select id="export-scale-mode">
+                  <option value="fit">Fit (Keep Full Frame)</option>
+                  <option value="fill">Smart Fill Crop (No Bars)</option>
                 </select>
               </label>
               <label class="field">
@@ -717,12 +797,21 @@
                   <option value="24">24 fps</option>
                 </select>
               </label>
+            </div>
+            <div class="grid-2 export-specs" style="margin-top:0;">
               <label class="field">
                 <span>Container</span>
                 <select id="export-container">
-                  <option value="mp4">.MP4</option>
+                  <option value="mp4">.MP4 (Best for YT &amp; IG)</option>
                   <option value="mkv">.MKV</option>
                   <option value="webm">.WebM</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Export Range</span>
+                <select id="export-range-mode">
+                  <option value="full">Entire Timeline</option>
+                  <option value="inout">In → Out Range Only</option>
                 </select>
               </label>
             </div>
@@ -833,6 +922,34 @@
       </div>
     </div>
   </dialog>
+
+  <!-- Premiere-Style Right-Click Clip Context Menu -->
+  <div class="clip-context-menu glass-panel" id="clip-context-menu" hidden role="menu">
+    <button type="button" class="ctx-item" data-ctx="split">Split at Playhead <span class="ctx-key">S</span></button>
+    <button type="button" class="ctx-item" data-ctx="trim-left">Ripple Trim Start to Playhead <span class="ctx-key">Q</span></button>
+    <button type="button" class="ctx-item" data-ctx="trim-right">Ripple Trim End to Playhead <span class="ctx-key">W</span></button>
+    <div class="ctx-sep"></div>
+    <button type="button" class="ctx-item" data-ctx="duplicate">Duplicate Clip <span class="ctx-key">Alt+Drag</span></button>
+    <button type="button" class="ctx-item" data-ctx="copy">Copy <span class="ctx-key">Ctrl+C</span></button>
+    <button type="button" class="ctx-item" data-ctx="paste">Paste at Playhead <span class="ctx-key">Ctrl+V</span></button>
+    <div class="ctx-sep"></div>
+    <button type="button" class="ctx-item" data-ctx="toggle-enable">Enable / Disable Clip <span class="ctx-key">Shift+E</span></button>
+    <button type="button" class="ctx-item" data-ctx="dissolve">Toggle Cross Dissolve <span class="ctx-key">Ctrl+D</span></button>
+    <button type="button" class="ctx-item" data-ctx="detach">Detach Audio to A1</button>
+    <div class="ctx-sep"></div>
+    <div class="ctx-label-row">
+      <span>Label:</span>
+      <button type="button" class="ctx-swatch default" data-label="default" title="Default"></button>
+      <button type="button" class="ctx-swatch cerulean" data-label="cerulean" title="Cerulean"></button>
+      <button type="button" class="ctx-swatch iris" data-label="iris" title="Iris"></button>
+      <button type="button" class="ctx-swatch mango" data-label="mango" title="Mango"></button>
+      <button type="button" class="ctx-swatch rose" data-label="rose" title="Rose"></button>
+      <button type="button" class="ctx-swatch forest" data-label="forest" title="Forest"></button>
+    </div>
+    <div class="ctx-sep"></div>
+    <button type="button" class="ctx-item danger" data-ctx="ripple-delete">Ripple Delete <span class="ctx-key">Shift+Del</span></button>
+    <button type="button" class="ctx-item danger" data-ctx="delete">Delete Clip <span class="ctx-key">Del</span></button>
+  </div>
 
   <div class="toast-host" id="toast-host" aria-live="polite"></div>
 

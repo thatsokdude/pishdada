@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag (e.g. v2.0.0)'
         required: true
-        default: 'v2.0.0'
+        default: 'v2.1.0'
 
 permissions:
   contents: write
@@ -66,10 +66,11 @@ jobs:
           - **Windows Installer (Recommended):** [``PishDada-Setup.exe``](https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/PishDada-Setup.exe) (~$setupSize MB — no admin rights required, includes Start Menu/Desktop shortcuts & clean uninstaller)
           - **Portable App (Direct Download):** [``PishDada-Portable-win-x64.zip``](https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/PishDada-Portable-win-x64.zip) (~$zipSize KB — extract and run ``PishDada.exe`` directly)
 
-          ### Highlights
-          - **Multi-Layer Video Studio**: Premiere-inspired 10-tool timeline dock, unlimited V/A tracks, audio-sample precision stepping (``20.8 µs``), keyframed motion/transform, dB audio mixing & detach, transitions, and interactive crop.
-          - **Smart High-Efficiency Export**: H.265/HEVC, AV1, optimized H.264, and instant Lossless Stream Copy with automatic GPU hardware acceleration (NVENC / QuickSync / AMF / MediaFoundation) and live size/SSIM estimation.
-          - **Batch Media Compressor**: Drag-and-drop folders or files for fast perceptually lossless audio (``MP3``, ``M4A/AAC``, ``Opus``, ``FLAC``) and video (``H.264``, ``H.265``) batch compression.
+          ### What's New
+          - **One-Click Social Media & 4K Fast-Upload Profiles**: YouTube 4K Fast, YouTube 1080p, Instagram Reels 4K (9:16), Instagram Reels HD, and Instagram Feed 4:5 with **Fit vs. Smart Fill Crop (No Bars)** framing.
+          - **Pro Timeline & Fast Editing**: Ripple Trim Left/Right to Playhead (``Q`` / ``W``), In/Out Export Range (``I`` / ``O`` / ``Alt+X``), Sequence Markers (``Shift+M``), ``Alt+Drag`` clip duplication, Copy/Paste (``Ctrl+C`` / ``Ctrl+V``), Enable/Disable clips (``Shift+E``), and clip color labels.
+          - **Live Stereo Master VU Meter & Filmstrip Thumbnails**: Real-time dB audio level bars alongside the timeline, toggleable video filmstrip thumbnails, and adjustable track heights (``↕-`` / ``↕+``).
+          - **Upgraded Project Assets Bin**: Live asset search, type filter pills (All / Video / Img / Audio), and Grid/List view toggle.
 
           ### Requirements
           - Windows 10 / 11 (x64) with Microsoft Edge WebView2 Runtime

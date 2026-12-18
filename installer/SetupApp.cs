@@ -15,7 +15,7 @@ namespace PishDadaSetup
     internal static class Program
     {
         public const string AppName = "Pish Dada";
-        public const string AppVersion = "2.0.0";
+        public const string AppVersion = "2.1.0";
         public const string Publisher = "Pish Dada Studio";
         public const string UninstallRegKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PishDada";
 

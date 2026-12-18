@@ -272,7 +272,55 @@ try {
     if ($batchRes2.jobs[0].outputPath -eq $jAudio.outputPath) { throw "Batch compressor clobbered existing output file!" }
     Write-Host "  Non-Clobber Verified: $($batchRes2.jobs[0].outputPath)" -ForegroundColor Green
 
-    Write-Host "`nALL AUTOMATED BACKEND, EXPORT & BATCH COMPRESSOR TESTS (A-H) PASSED!" -ForegroundColor Green
+    # Test I: YouTube 4K Ultra-Fast Profile (3840x2160 HEVC + BT.709 + 48kHz AAC)
+    Write-Host "`n[Test I] YouTube 4K Fast Export (3840x2160 HEVC + BT.709)..." -ForegroundColor Cyan
+    $outYt = Join-Path $OutDir "test_youtube_4k.mp4"
+    $reqYt = @{
+        clips = @(@{ id="yt1"; mediaId=$m4k.id; track="v1"; timelineStart=0; trimStart=0; trimEnd=3.0; speed=1.0; volume=1; volumeDb=0; hasVolumeDb=$true; muted=$false; disabled=$false; fadeIn=0; fadeOut=0; cropX=0; cropY=0; cropW=1; cropH=1; posX=0; posY=0; scale=100; rotation=0; opacity=100; keyframes=@(); transitionIn="none"; transitionDur=0.5 })
+        socialProfile = "youtube_4k"
+        scaleMode = "fit"
+        outputPath = $outYt
+        codec = "hevc"
+        preset = "max_quality"
+        resolution = "2160p"
+        fps = "source"
+        container = "mp4"
+        useHardware = $true
+    } | ConvertTo-Json -Depth 6
+    $jobYt = (Invoke-RestMethod -Uri "$base/api/export" -Method Post -ContentType "application/json" -Body $reqYt).jobId
+    $resYt = Wait-Export $jobYt
+    $probeYt = (& ffprobe -v quiet -print_format json -show_streams $outYt) | ConvertFrom-Json
+    $vYt = $probeYt.streams | Where-Object { $_.codec_type -eq "video" } | Select-Object -First 1
+    Write-Host "  YouTube 4K Result: $($vYt.width)x$($vYt.height) $($vYt.codec_name) color=$($vYt.color_primaries) | Saved $($resYt.savingsPercent)% | $([Math]::Round($resYt.outputSizeBytes/1MB,2)) MB" -ForegroundColor Green
+    if ($vYt.width -ne 3840 -or $vYt.height -ne 2160) { throw "YouTube 4K resolution mismatch!" }
+
+    # Test J: Instagram Reels 4K Vertical 9:16 (2160x3840 Smart Fill Crop) + In->Out Export Range (0.5s..2.5s = 2.0s)
+    Write-Host "`n[Test J] Instagram Reels 4K 9:16 (2160x3840 Fill Crop) + In->Out Range (2.0s)..." -ForegroundColor Cyan
+    $outIg = Join-Path $OutDir "test_instagram_reels_4k.mp4"
+    $reqIg = @{
+        clips = @(@{ id="ig1"; mediaId=$mA.id; track="v1"; timelineStart=0; trimStart=0; trimEnd=5.0; speed=1.0; volume=1; volumeDb=0; hasVolumeDb=$true; muted=$false; disabled=$false; fadeIn=0; fadeOut=0; cropX=0; cropY=0; cropW=1; cropH=1; posX=0; posY=0; scale=100; rotation=0; opacity=100; keyframes=@(); transitionIn="none"; transitionDur=0.5 })
+        socialProfile = "instagram_reels_4k"
+        scaleMode = "fill"
+        rangeIn = 0.5
+        rangeOut = 2.5
+        outputPath = $outIg
+        codec = "hevc"
+        preset = "max_quality"
+        resolution = "vertical_2160p"
+        fps = "30"
+        container = "mp4"
+        useHardware = $true
+    } | ConvertTo-Json -Depth 6
+    $jobIg = (Invoke-RestMethod -Uri "$base/api/export" -Method Post -ContentType "application/json" -Body $reqIg).jobId
+    $resIg = Wait-Export $jobIg
+    $probeIg = (& ffprobe -v quiet -print_format json -show_format -show_streams $outIg) | ConvertFrom-Json
+    $vIg = $probeIg.streams | Where-Object { $_.codec_type -eq "video" } | Select-Object -First 1
+    $durIg = [double]$probeIg.format.duration
+    Write-Host "  Instagram Reels 4K Result: $($vIg.width)x$($vIg.height) $($vIg.codec_name) | Duration=${durIg}s (expected ~2.0s) | $([Math]::Round($resIg.outputSizeBytes/1MB,2)) MB" -ForegroundColor Green
+    if ($vIg.width -ne 2160 -or $vIg.height -ne 3840) { throw "Instagram Reels 4K resolution mismatch! Got $($vIg.width)x$($vIg.height)" }
+    if ([Math]::Abs($durIg - 2.0) -gt 0.25) { throw "In->Out range export duration mismatch! Got ${durIg}s, expected ~2.0s" }
+
+    Write-Host "`nALL AUTOMATED TESTS (A-J) PASSED!" -ForegroundColor Green
 } finally {
     if ($srv -and -not $srv.HasExited) {
         Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue
